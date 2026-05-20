@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CityRide — Замовлення перевезень</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet-routing-machine/3.2.12/leaflet-routing-machine.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#09090f;--sur:#111119;--card:#17171f;--card2:#1e1e28;--border:#2a2a3c;--border2:#363648;--accent:#f5c842;--lux:#a78bfa;--cargo:#f97316;--text:#ededf5;--muted:#8888a0;--muted2:#555568;--green:#4ade80;--red:#f87171;--r:14px;--rs:10px}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);height:100vh;overflow:hidden}
+
+/* AUTH */
+#authPage{display:flex;height:100vh}
+.auth-hero{flex:1;padding:56px 60px;background:var(--sur);display:flex;flex-direction:column;justify-content:center;border-right:1px solid var(--border);position:relative;overflow:hidden}
+.auth-hero::before{content:'';position:absolute;width:600px;height:600px;background:radial-gradient(circle,rgba(245,200,66,.07) 0%,transparent 65%);top:-200px;left:-150px;pointer-events:none}
+.brand{display:flex;align-items:center;gap:12px;margin-bottom:56px}
+.brand-mark{width:42px;height:42px;background:var(--accent);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:20px}
+.brand-name{font-family:'Syne',sans-serif;font-size:20px;font-weight:800}
+.hero-title{font-family:'Syne',sans-serif;font-size:clamp(32px,3.5vw,50px);font-weight:800;line-height:1.08;letter-spacing:-1.5px;margin-bottom:18px}
+.hero-title span{color:var(--accent)}
+.hero-sub{font-size:15px;color:var(--muted);line-height:1.7;max-width:380px;margin-bottom:44px}
+.hero-stats{display:flex;gap:36px}
+.stat-n{font-family:'Syne',sans-serif;font-size:26px;font-weight:700;color:var(--accent)}
+.stat-l{font-size:12px;color:var(--muted);margin-top:3px}
+.tariff-pills{display:flex;gap:8px;margin-top:36px;flex-wrap:wrap}
+.tpill{padding:6px 14px;border-radius:99px;font-size:12px;font-weight:600}
+.tp-eco{background:rgba(245,200,66,.12);color:var(--accent)}
+.tp-lux{background:rgba(167,139,250,.12);color:var(--lux)}
+.tp-crg{background:rgba(249,115,22,.12);color:var(--cargo)}
+.auth-form-wrap{width:440px;display:flex;align-items:center;justify-content:center;padding:48px 40px;background:var(--bg)}
+.auth-box{width:100%}
+.auth-tabs{display:flex;background:var(--card);border:1px solid var(--border);border-radius:var(--rs);padding:4px;margin-bottom:28px;gap:4px}
+.auth-tab{flex:1;padding:9px;border:none;background:transparent;color:var(--muted);font-family:'DM Sans',sans-serif;font-size:14px;font-weight:500;border-radius:8px;cursor:pointer;transition:all .18s}
+.auth-tab.active{background:var(--accent);color:#000;font-weight:700}
+.fgroup{margin-bottom:14px}
+.fgroup label{display:block;font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;margin-bottom:6px}
+.fgroup input{width:100%;padding:11px 13px;background:var(--card);border:1.5px solid var(--border);border-radius:var(--rs);color:var(--text);font-family:'DM Sans',sans-serif;font-size:14px;outline:none;transition:border-color .18s}
+.fgroup input:focus{border-color:var(--accent)}
+.fgroup input::placeholder{color:var(--muted2)}
+.btn-main{width:100%;padding:13px;background:var(--accent);border:none;border-radius:var(--rs);color:#000;font-family:'Syne',sans-serif;font-size:14px;font-weight:700;cursor:pointer;transition:all .18s;margin-top:4px}
+.btn-main:hover{background:#ffd055;transform:translateY(-1px)}
+.btn-demo{width:100%;padding:11px;background:var(--card2);border:1.5px solid var(--border2);border-radius:var(--rs);color:var(--muted);font-family:'DM Sans',sans-serif;font-size:13px;cursor:pointer;transition:all .18s;margin-top:8px}
+.btn-demo:hover{border-color:var(--accent);color:var(--accent)}
+.div-line{display:flex;align-items:center;gap:12px;margin:14px 0;color:var(--muted2);font-size:12px}
+.div-line::before,.div-line::after{content:'';flex:1;height:1px;background:var(--border)}
+.fmsg{font-size:12px;color:var(--red);margin-top:8px;text-align:center;display:none}
+.fpanel{display:none}.fpanel.active{display:block}
+
+/* DASHBOARD */
+#dashboard{display:none;flex-direction:column;height:100vh}
+.navbar{height:58px;background:var(--sur);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 18px;gap:10px;position:relative;z-index:1000;flex-shrink:0}
+.nav-brand{display:flex;align-items:center;gap:10px;margin-right:auto}
+.nav-mark{width:32px;height:32px;background:var(--accent);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:15px}
+.nav-name{font-family:'Syne',sans-serif;font-size:17px;font-weight:800}
+.nbtn{padding:7px 13px;background:transparent;border:1.5px solid var(--border);border-radius:var(--rs);color:var(--muted);font-family:'DM Sans',sans-serif;font-size:13px;cursor:pointer;transition:all .18s}
+.nbtn:hover{border-color:var(--accent);color:var(--accent)}
+.nav-user{display:flex;align-items:center;gap:8px;padding:5px 12px;background:var(--card);border:1.5px solid var(--border);border-radius:var(--rs)}
+.nav-ava{width:26px;height:26px;background:var(--accent);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#000}
+.nav-uname{font-size:13px;font-weight:500}
+.main-layout{flex:1;display:grid;grid-template-columns:380px 1fr;overflow:hidden}
+
+/* SIDEBAR */
+.sidebar{background:var(--sur);border-right:1px solid var(--border);overflow-y:auto;padding:16px 14px;display:flex;flex-direction:column;gap:10px}
+.sidebar::-webkit-scrollbar{width:4px}
+.sidebar::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
+.track-card{background:linear-gradient(135deg,rgba(245,200,66,.08),rgba(249,115,22,.05));border:1.5px solid rgba(245,200,66,.25);border-radius:var(--r);padding:14px;display:none}
+.track-card.show{display:block}
+.track-top{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.tdot{width:8px;height:8px;border-radius:50%;background:var(--accent);animation:blink 1.4s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.2}}
+.tstatus{font-size:13px;font-weight:600}
+.tbar{height:4px;background:var(--border);border-radius:2px;overflow:hidden;margin-bottom:6px}
+.tfill{height:100%;background:linear-gradient(90deg,var(--accent),var(--cargo));border-radius:2px;transition:width 1s ease}
+.teta{font-size:12px;color:var(--muted)}
+.scard{background:var(--card);border:1.5px solid var(--border);border-radius:var(--r);padding:14px}
+.stitle{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.9px;margin-bottom:12px}
+
+/* ROUTE INPUTS */
+.route-wrap{display:flex;flex-direction:column;gap:8px;position:relative}
+.route-row{display:flex;align-items:center;gap:8px;position:relative}
+.rdot-from{width:10px;height:10px;border-radius:50%;background:var(--accent);flex-shrink:0}
+.rdot-to{width:10px;height:10px;border-radius:50%;background:var(--cargo);flex-shrink:0}
+.rline{position:absolute;left:4px;top:22px;width:2px;height:16px;background:var(--border2)}
+.rinput-wrap{flex:1;position:relative}
+.rinput{width:100%;padding:10px 34px 10px 11px;background:var(--sur);border:1.5px solid var(--border);border-radius:var(--rs);color:var(--text);font-family:'DM Sans',sans-serif;font-size:13px;outline:none;transition:border-color .18s}
+.rinput:focus{border-color:var(--accent)}
+.rinput::placeholder{color:var(--muted2)}
+.rclear{position:absolute;right:8px;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--muted2);cursor:pointer;font-size:14px;display:none;padding:2px 4px}
+.rinput:not(:placeholder-shown)~.rclear{display:block}
+.gps-btn{width:34px;height:34px;background:var(--card2);border:1.5px solid var(--border2);border-radius:var(--rs);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:15px;transition:all .18s;flex-shrink:0}
+.gps-btn:hover{border-color:var(--accent);background:rgba(245,200,66,.08)}
+.gps-btn.loading{animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* AUTOCOMPLETE */
+.aclist{position:absolute;top:calc(100% + 4px);left:0;right:0;background:var(--card2);border:1.5px solid var(--border2);border-radius:var(--rs);z-index:9999;max-height:220px;overflow-y:auto;box-shadow:0 8px 32px rgba(0,0,0,.4);display:none}
+.aclist.open{display:block}
+.acitem{padding:9px 11px;font-size:13px;cursor:pointer;border-bottom:1px solid var(--border);transition:background .12s;display:flex;align-items:flex-start;gap:8px}
+.acitem:last-child{border-bottom:none}
+.acitem:hover{background:var(--card)}
+.ac-ic{font-size:14px;flex-shrink:0;margin-top:1px}
+.ac-main{font-weight:500;line-height:1.3}
+.ac-sub{font-size:11px;color:var(--muted);margin-top:1px}
+.ac-load{padding:14px;text-align:center;color:var(--muted);font-size:13px}
+
+/* TARIFF */
+.tgrid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.tcard{border:2px solid var(--border);border-radius:var(--rs);padding:11px 7px;cursor:pointer;transition:all .18s;text-align:center}
+.tcard:hover{border-color:var(--border2)}
+.tcard.sel-eco{border-color:var(--accent);background:rgba(245,200,66,.06)}
+.tcard.sel-lux{border-color:var(--lux);background:rgba(167,139,250,.06)}
+.tcard.sel-crg{border-color:var(--cargo);background:rgba(249,115,22,.06)}
+.temi{font-size:22px;display:block;margin-bottom:5px}
+.tname{font-size:12px;font-weight:700}
+.tprice{font-size:11px;color:var(--muted);margin-top:2px}
+.tbadge{font-size:10px;font-weight:700;padding:2px 7px;border-radius:99px;margin-top:4px;display:inline-block}
+.b-eco{background:rgba(245,200,66,.15);color:var(--accent)}
+.b-lux{background:rgba(167,139,250,.15);color:var(--lux)}
+.b-crg{background:rgba(249,115,22,.15);color:var(--cargo)}
+.pest{display:flex;align-items:center;justify-content:space-between;padding:9px 13px;background:var(--card2);border-radius:var(--rs);margin-top:9px}
+.plabel{font-size:12px;color:var(--muted)}
+.pval{font-family:'Syne',sans-serif;font-size:20px;font-weight:700;color:var(--accent)}
+.btn-order{width:100%;padding:13px;background:var(--accent);border:none;border-radius:var(--rs);color:#000;font-family:'Syne',sans-serif;font-size:14px;font-weight:700;cursor:pointer;transition:all .18s;margin-top:9px}
+.btn-order:hover{background:#ffd055}
+.btn-order:disabled{opacity:.4;cursor:not-allowed;transform:none}
+
+/* DRIVERS */
+.ditem{display:flex;align-items:center;gap:10px;padding:9px 11px;background:var(--card2);border-radius:var(--rs);margin-bottom:6px;border:1.5px solid transparent;transition:border-color .15s;cursor:pointer}
+.ditem:hover{border-color:var(--border2)}
+.dava{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:17px;flex-shrink:0}
+.dinfo{flex:1;min-width:0}
+.dname{font-size:13px;font-weight:600}
+.dcar{font-size:11px;color:var(--muted)}
+.dmeta{text-align:right}
+.drating{font-size:12px;font-weight:600;color:var(--accent)}
+.deta{font-size:11px;color:var(--muted);margin-top:2px}
+
+/* MAP */
+#mapContainer{position:relative;flex:1}
+#map{width:100%;height:100%}
+.leaflet-tile-pane{filter:brightness(.85) saturate(.75) hue-rotate(200deg)}
+.leaflet-control-zoom{border:none!important;border-radius:var(--rs)!important;overflow:hidden}
+.leaflet-control-zoom a{background:var(--card)!important;color:var(--text)!important;border:1px solid var(--border)!important;font-size:16px!important}
+.leaflet-control-zoom a:hover{background:var(--card2)!important}
+.leaflet-routing-container{display:none!important}
+.gps-me{position:absolute;bottom:24px;right:16px;z-index:600;width:44px;height:44px;background:var(--card);border:1.5px solid var(--border);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:20px;cursor:pointer;box-shadow:0 4px 20px rgba(0,0,0,.4);transition:all .18s}
+.gps-me:hover{border-color:var(--accent);background:rgba(245,200,66,.08)}
+.gps-me.loc{animation:gpsp 1s ease infinite}
+@keyframes gpsp{0%,100%{box-shadow:0 0 0 0 rgba(245,200,66,.5)}50%{box-shadow:0 0 0 10px rgba(245,200,66,0)}}
+.rpill{position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:600;background:var(--card);border:1.5px solid var(--border);border-radius:99px;padding:8px 18px;font-size:13px;display:none;align-items:center;gap:10px;box-shadow:0 4px 20px rgba(0,0,0,.4);white-space:nowrap}
+.rpill.show{display:flex}
+.rpval{font-family:'Syne',sans-serif;font-weight:700;color:var(--accent)}
+
+/* MODAL */
+.moverlay{display:none;position:fixed;inset:0;z-index:2000;background:rgba(0,0,0,.75);backdrop-filter:blur(6px);align-items:center;justify-content:center}
+.moverlay.open{display:flex}
+.modal{background:var(--sur);border:1.5px solid var(--border);border-radius:18px;padding:30px;width:400px;max-width:90vw;animation:mpop .22s ease}
+@keyframes mpop{from{opacity:0;transform:scale(.95) translateY(8px)}to{opacity:1;transform:scale(1) translateY(0)}}
+.mhead{display:flex;align-items:center;gap:12px;margin-bottom:4px}
+.micon{font-size:26px}
+.mtitle{font-family:'Syne',sans-serif;font-size:20px;font-weight:700}
+.msub{font-size:13px;color:var(--muted);margin-bottom:20px}
+.mroute{background:var(--card);border-radius:var(--rs);padding:13px;margin-bottom:16px}
+.mrrow{display:flex;align-items:flex-start;gap:10px;font-size:13px}
+.mrrow+.mrrow{margin-top:9px}
+.mrdot{width:8px;height:8px;border-radius:50%;flex-shrink:0;margin-top:3px}
+.migrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px}
+.micell{background:var(--card);border-radius:var(--rs);padding:9px 11px}
+.milabel{font-size:11px;color:var(--muted);margin-bottom:2px}
+.mival{font-family:'Syne',sans-serif;font-size:15px;font-weight:700}
+.mprice{display:flex;justify-content:space-between;align-items:center;padding:13px 15px;background:rgba(245,200,66,.07);border:1.5px solid rgba(245,200,66,.2);border-radius:var(--rs);margin-bottom:18px}
+.mplabel{font-size:13px;color:var(--muted)}
+.mpval{font-family:'Syne',sans-serif;font-size:26px;font-weight:700;color:var(--accent)}
+.mactions{display:flex;gap:10px}
+.btn-cancel{flex:1;padding:11px;background:transparent;border:1.5px solid var(--border);border-radius:var(--rs);color:var(--text);font-family:'DM Sans',sans-serif;font-size:13px;cursor:pointer;transition:all .18s}
+.btn-cancel:hover{border-color:var(--red);color:var(--red)}
+.btn-confirm{flex:2;padding:11px;background:var(--accent);border:none;border-radius:var(--rs);color:#000;font-family:'Syne',sans-serif;font-size:14px;font-weight:700;cursor:pointer;transition:all .18s}
+.btn-confirm:hover{background:#ffd055}
+
+/* DRAWER */
+.doverlay{display:none;position:fixed;inset:0;z-index:1500;background:rgba(0,0,0,.5);backdrop-filter:blur(4px)}
+.doverlay.open{display:block}
+.drawer{position:fixed;top:58px;right:0;bottom:0;z-index:1501;width:360px;background:var(--sur);border-left:1.5px solid var(--border);padding:22px 16px;overflow-y:auto;transform:translateX(100%);transition:transform .25s ease}
+.drawer.open{transform:translateX(0)}
+.dhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}
+.dtitle{font-family:'Syne',sans-serif;font-size:18px;font-weight:700}
+.dclose{width:32px;height:32px;background:var(--card);border:1.5px solid var(--border);border-radius:8px;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:14px}
+.hitem{background:var(--card);border:1.5px solid var(--border);border-radius:var(--r);padding:13px;margin-bottom:9px}
+.htop{display:flex;justify-content:space-between;align-items:center;margin-bottom:9px}
+.hdate{font-size:11px;color:var(--muted)}
+.hstatus{font-size:11px;font-weight:600;padding:3px 9px;border-radius:6px;background:rgba(74,222,128,.12);color:#4ade80}
+.hroute{font-size:12px;color:var(--muted);line-height:1.6}
+.hroute strong{color:var(--text);font-weight:500}
+.hfoot{display:flex;justify-content:space-between;align-items:center;margin-top:9px;padding-top:9px;border-top:1px solid var(--border)}
+.hprice{font-family:'Syne',sans-serif;font-size:15px;font-weight:700;color:var(--accent)}
+.htariff{font-size:11px;color:var(--muted)}
+
+/* TOAST */
+.toast{position:fixed;bottom:22px;right:22px;z-index:3000;padding:11px 17px;background:var(--card);border:1.5px solid var(--border);border-radius:var(--r);font-size:13px;transform:translateY(14px);opacity:0;transition:all .25s;pointer-events:none;max-width:320px}
+.toast.show{transform:translateY(0);opacity:1}
+.toast.ok{border-color:rgba(74,222,128,.3);color:#4ade80}
+.toast.err{border-color:rgba(248,113,113,.3);color:#f87171}
+.toast.inf{border-color:rgba(245,200,66,.3);color:var(--accent)}
+</style>
+</head>
+<body>
+
+<!-- AUTH -->
+<div id="authPage">
+  <div class="auth-hero">
+    <div class="brand"><div class="brand-mark">🚗</div><div class="brand-name">CityRide</div></div>
+    <h1 class="hero-title">Перевезення<br>по місту <span>онлайн</span></h1>
+    <p class="hero-sub">Реальна карта, GPS, пошук адрес та три тарифи на будь-яку потребу.</p>
+    <div class="hero-stats">
+      <div><div class="stat-n">1 200+</div><div class="stat-l">Водіїв онлайн</div></div>
+      <div><div class="stat-n">4.9★</div><div class="stat-l">Середня оцінка</div></div>
+      <div><div class="stat-n">3 хв</div><div class="stat-l">Час подачі</div></div>
+    </div>
+    <div class="tariff-pills">
+      <div class="tpill tp-eco">🚗 Звичай — від 65 грн</div>
+      <div class="tpill tp-lux">💎 Люкс — від 150 грн</div>
+      <div class="tpill tp-crg">🚚 Вантажне — від 120 грн</div>
+    </div>
+  </div>
+  <div class="auth-form-wrap">
+    <div class="auth-box">
+      <div class="auth-tabs">
+        <button class="auth-tab active" onclick="switchTab('login')">Увійти</button>
+        <button class="auth-tab" onclick="switchTab('reg')">Реєстрація</button>
+      </div>
+      <div class="fpanel active" id="loginPanel">
+        <div class="fgroup"><label>Email</label><input id="lEmail" type="email" placeholder="your@email.com"></div>
+        <div class="fgroup"><label>Пароль</label><input id="lPass" type="password" placeholder="••••••••"></div>
+        <button class="btn-main" onclick="doLogin()">Увійти →</button>
+        <div class="div-line">або</div>
+        <button class="btn-demo" onclick="demoLogin()">🎮 Демо-вхід</button>
+        <div class="fmsg" id="lMsg"></div>
+      </div>
+      <div class="fpanel" id="regPanel">
+        <div class="fgroup"><label>Ім'я</label><input id="rName" type="text" placeholder="Михайло Мішин"></div>
+        <div class="fgroup"><label>Телефон</label><input id="rPhone" type="tel" placeholder="+380 XX XXX XX XX"></div>
+        <div class="fgroup"><label>Email</label><input id="rEmail" type="email" placeholder="your@email.com"></div>
+        <div class="fgroup"><label>Пароль</label><input id="rPass" type="password" placeholder="Мінімум 6 символів"></div>
+        <button class="btn-main" onclick="doReg()">Зареєструватись →</button>
+        <div class="fmsg" id="rMsg"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- DASHBOARD -->
+<div id="dashboard">
+  <nav class="navbar">
+    <div class="nav-brand"><div class="nav-mark">🚗</div><div class="nav-name">CityRide</div></div>
+    <button class="nbtn" onclick="openHistory()">📋 Поїздки</button>
+    <div class="nav-user"><div class="nav-ava" id="navAva">М</div><span class="nav-uname" id="navName">—</span></div>
+    <button class="nbtn" onclick="doLogout()" style="color:var(--red)">Вийти</button>
+  </nav>
+  <div class="main-layout">
+    <!-- SIDEBAR -->
+    <div class="sidebar">
+      <div class="track-card" id="trackCard">
+        <div class="track-top"><div class="tdot"></div><div class="tstatus" id="tStatus">Шукаємо...</div></div>
+        <div class="tbar"><div class="tfill" id="tFill" style="width:0"></div></div>
+        <div class="teta" id="tEta">Очікуйте...</div>
+      </div>
+
+      <!-- Route -->
+      <div class="scard">
+        <div class="stitle">Маршрут</div>
+        <div class="route-wrap">
+          <div class="route-row">
+            <div class="rdot-from"></div>
+            <div class="rinput-wrap">
+              <input class="rinput" id="fromInput" type="text" placeholder="Звідки? Введіть адресу або вулицю" autocomplete="off">
+              <button class="rclear" onclick="clearAddr('from')">✕</button>
+              <div class="aclist" id="fromAC"></div>
+            </div>
+            <button class="gps-btn" id="gpsBtn" onclick="getGPS()" title="Моя локація">📍</button>
+          </div>
+          <div class="rline"></div>
+          <div class="route-row">
+            <div class="rdot-to"></div>
+            <div class="rinput-wrap">
+              <input class="rinput" id="toInput" type="text" placeholder="Куди? Введіть адресу призначення" autocomplete="off">
+              <button class="rclear" onclick="clearAddr('to')">✕</button>
+              <div class="aclist" id="toAC"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tariff -->
+      <div class="scard">
+        <div class="stitle">Тариф</div>
+        <div class="tgrid">
+          <div class="tcard sel-eco" data-id="eco" data-name="Звичай" data-base="65" onclick="selectTariff(this)">
+            <span class="temi">🚗</span><div class="tname">Звичай</div><div class="tprice">від 65 грн</div><div class="tbadge b-eco">Економ</div>
+          </div>
+          <div class="tcard" data-id="lux" data-name="Люкс" data-base="150" onclick="selectTariff(this)">
+            <span class="temi">💎</span><div class="tname">Люкс</div><div class="tprice">від 150 грн</div><div class="tbadge b-lux">Преміум</div>
+          </div>
+          <div class="tcard" data-id="crg" data-name="Вантажне" data-base="120" onclick="selectTariff(this)">
+            <span class="temi">🚚</span><div class="tname">Вантажне</div><div class="tprice">від 120 грн</div><div class="tbadge b-crg">Cargo</div>
+          </div>
+        </div>
+        <div class="pest">
+          <div><div class="plabel">Орієнтовна вартість</div><div style="font-size:11px;color:var(--muted2);margin-top:2px" id="distLabel">— км · — хв</div></div>
+          <div class="pval" id="priceEst">— грн</div>
+        </div>
+        <button class="btn-order" id="orderBtn" onclick="openModal()" disabled>🚕 Знайти водія</button>
+      </div>
+
+      <!-- Drivers -->
+      <div class="scard">
+        <div class="stitle">Водії поблизу</div>
+        <div id="driversList"></div>
+      </div>
+    </div>
+
+    <!-- MAP -->
+    <div id="mapContainer">
+      <div id="map"></div>
+      <div class="rpill" id="rpill">
+        <span>📏</span><span class="rpval" id="pillDist">—</span>
+        <span style="color:var(--border2)">|</span>
+        <span>⏱</span><span class="rpval" id="pillTime">—</span>
+      </div>
+      <button class="gps-me" id="gpsMeBtn" onclick="getGPS()" title="Моя локація">📍</button>
+    </div>
+  </div>
+</div>
+
+<!-- ORDER MODAL -->
+<div class="moverlay" id="orderModal">
+  <div class="modal">
+    <div class="mhead"><div class="micon" id="mIcon">🚕</div><div class="mtitle">Підтвердити замовлення</div></div>
+    <div class="msub">Перевірте деталі поїздки</div>
+    <div class="mroute">
+      <div class="mrrow"><div class="mrdot" style="background:var(--accent)"></div><span id="mFrom">—</span></div>
+      <div class="mrrow"><div class="mrdot" style="background:var(--cargo)"></div><span id="mTo">—</span></div>
+    </div>
+    <div class="migrid">
+      <div class="micell"><div class="milabel">Тариф</div><div class="mival" id="mTariff">—</div></div>
+      <div class="micell"><div class="milabel">Відстань</div><div class="mival" id="mDist">—</div></div>
+      <div class="micell"><div class="milabel">Час у дорозі</div><div class="mival" id="mTime">—</div></div>
+      <div class="micell"><div class="milabel">Подача</div><div class="mival" id="mEta">~4 хв</div></div>
+    </div>
+    <div class="mprice"><div class="mplabel">До сплати</div><div class="mpval" id="mPrice">—</div></div>
+    <div class="mactions">
+      <button class="btn-cancel" onclick="closeModal()">Скасувати</button>
+      <button class="btn-confirm" onclick="confirmOrder()">Підтвердити →</button>
+    </div>
+  </div>
+</div>
+
+<!-- DRAWER -->
+<div class="doverlay" id="doverlay" onclick="closeHistory()"></div>
+<div class="drawer" id="drawer">
+  <div class="dhead"><div class="dtitle">Мої поїздки</div><div class="dclose" onclick="closeHistory()">✕</div></div>
+  <div id="histList"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet-routing-machine/3.2.12/leaflet-routing-machine.min.js"></script>
+<script>
+// ── STATE ──────────────────────────────────────────
+let user=null, map, routing, userM, fromM, toM;
+let fromCoord=null, toCoord=null;
+let rInfo={dist:0,time:0};
+let tariff={id:'eco',name:'Звичай',base:65};
+let trackTmr=null;
+let acTmr={from:null,to:null};
+const KYIV=[50.4501,30.5234];
+const UK='cr_u', RK='cr_r';
+const gU=()=>JSON.parse(localStorage.getItem(UK)||'[]');
+const sU=u=>localStorage.setItem(UK,JSON.stringify(u));
+const gR=()=>JSON.parse(localStorage.getItem(RK)||'[]');
+const sR=r=>localStorage.setItem(RK,JSON.stringify(r));
+
+// Seed demo
+(()=>{const u=gU();if(!u.find(x=>x.e==='demo@cityride.ua')){u.push({n:'Демо Користувач',p:'+380990000000',e:'demo@cityride.ua',pw:'demo123'});sU(u)}})();
+
+const DRIVERS=[
+  {n:'Олег Т.',c:'Toyota Camry',pl:'АА 1234 КК',r:'4.9',eta:'2 хв',em:'🧔',t:'eco'},
+  {n:'Іван М.',c:'Honda Civic',pl:'КА 5678 НН',r:'4.8',eta:'4 хв',em:'👨',t:'eco'},
+  {n:'Андрій С.',c:'Mercedes E-Class',pl:'КВ 7890 АА',r:'5.0',eta:'3 хв',em:'👨‍💼',t:'lux'},
+  {n:'Юрій В.',c:'BMW 5 Series',pl:'АВ 3456 ВВ',r:'4.9',eta:'5 хв',em:'🧑',t:'lux'},
+  {n:'Петро К.',c:'Ford Transit',pl:'АА 2345 МН',r:'4.7',eta:'6 хв',em:'👷',t:'crg'},
+  {n:'Сергій Ф.',c:'Mercedes Sprinter',pl:'КВ 1111 СС',r:'4.8',eta:'7 хв',em:'🚛',t:'crg'},
+];
+
+// ── AUTH ───────────────────────────────────────────
+function switchTab(tab){
+  document.querySelectorAll('.auth-tab').forEach((b,i)=>b.classList.toggle('active',(tab==='login'&&i===0)||(tab==='reg'&&i===1)));
+  document.getElementById('loginPanel').classList.toggle('active',tab==='login');
+  document.getElementById('regPanel').classList.toggle('active',tab==='reg');
+}
+function doLogin(){
+  const e=document.getElementById('lEmail').value.trim();
+  const p=document.getElementById('lPass').value;
+  const m=document.getElementById('lMsg');
+  const f=gU().find(u=>u.e===e&&u.pw===p);
+  if(!f){showMsg(m,'Невірний email або пароль');return;}
+  user=f; enter();
+}
+function demoLogin(){document.getElementById('lEmail').value='demo@cityride.ua';document.getElementById('lPass').value='demo123';doLogin();}
+function doReg(){
+  const n=document.getElementById('rName').value.trim();
+  const ph=document.getElementById('rPhone').value.trim();
+  const e=document.getElementById('rEmail').value.trim();
+  const p=document.getElementById('rPass').value;
+  const m=document.getElementById('rMsg');
+  if(!n||!e||!p){showMsg(m,'Заповніть всі поля');return;}
+  if(p.length<6){showMsg(m,'Пароль мінімум 6 символів');return;}
+  const us=gU();
+  if(us.find(u=>u.e===e)){showMsg(m,'Email вже зареєстрований');return;}
+  user={n,p:ph,e,pw:p};us.push(user);sU(us);enter();
+}
+function doLogout(){user=null;if(trackTmr)clearInterval(trackTmr);document.getElementById('dashboard').style.display='none';document.getElementById('authPage').style.display='flex';}
+function showMsg(el,t){el.style.display='block';el.textContent=t;}
+function enter(){
+  document.getElementById('authPage').style.display='none';
+  document.getElementById('dashboard').style.display='flex';
+  document.getElementById('navName').textContent=user.n.split(' ')[0];
+  document.getElementById('navAva').textContent=user.n[0].toUpperCase();
+  renderDrivers();
+  if(!map)initMap();
+}
+
+// ── MAP ────────────────────────────────────────────
+function initMap(){
+  map=L.map('map',{zoomControl:true,center:KYIV,zoom:13});
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap',maxZoom:19}).addTo(map);
+  map.zoomControl.setPosition('topright');
+  map.on('click',e=>{
+    if(!fromCoord){setFrom(e.latlng.lat,e.latlng.lng);revGeo(e.latlng.lat,e.latlng.lng,'from');}
+    else if(!toCoord){setTo(e.latlng.lat,e.latlng.lng);revGeo(e.latlng.lat,e.latlng.lng,'to');}
+  });
+  setTimeout(()=>locateUser(false),600);
+}
+
+function mkIcon(color,sz=13){
+  return L.divIcon({className:'',html:`<div style="width:${sz}px;height:${sz}px;border-radius:50%;background:${color};border:3px solid #fff;box-shadow:0 0 0 3px ${color}55;"></div>`,iconSize:[sz,sz],iconAnchor:[sz/2,sz/2]});
+}
+function mkCar(em){
+  return L.divIcon({className:'',html:`<div style="font-size:20px;filter:drop-shadow(0 2px 4px rgba(0,0,0,.5))">${em}</div>`,iconSize:[24,24],iconAnchor:[12,12]});
+}
+
+let dPins=[];
+function spawnPins(lat,lng){
+  dPins.forEach(m=>map.removeLayer(m));dPins=[];
+  DRIVERS.slice(0,4).forEach((d,i)=>{
+    const a=(i*90+Math.random()*40)*Math.PI/180,ds=0.003+Math.random()*0.006;
+    const m=L.marker([lat+Math.cos(a)*ds,lng+Math.sin(a)*ds],{icon:mkCar(d.t==='crg'?'🚚':d.t==='lux'?'🏎️':'🚗')})
+      .addTo(map).bindPopup(`<b>${d.n}</b><br>${d.c} · ⭐${d.r}<br>ETA: ${d.eta}`);
+    dPins.push(m);
+  });
+}
+
+// ── GPS ────────────────────────────────────────────
+function locateUser(showT=true){
+  if(!navigator.geolocation){if(showT)toast('GPS не підтримується','err');return;}
+  const b1=document.getElementById('gpsBtn'),b2=document.getElementById('gpsMeBtn');
+  b1.classList.add('loading');b2.classList.add('loc');
+  navigator.geolocation.getCurrentPosition(pos=>{
+    b1.classList.remove('loading');b2.classList.remove('loc');
+    const{latitude:lat,longitude:lng}=pos.coords;
+    if(userM)map.removeLayer(userM);
+    userM=L.marker([lat,lng],{icon:L.divIcon({className:'',html:'<div style="width:16px;height:16px;border-radius:50%;background:var(--accent);border:3px solid #fff;box-shadow:0 0 0 5px rgba(245,200,66,.3),0 2px 8px rgba(0,0,0,.4);"></div>',iconSize:[16,16],iconAnchor:[8,8]}),zIndexOffset:1000}).addTo(map).bindPopup('📍 Ваша позиція');
+    if(!fromCoord){setFrom(lat,lng);revGeo(lat,lng,'from');map.setView([lat,lng],15);if(showT)toast('📍 Місцезнаходження визначено','ok');}
+    else{map.setView([lat,lng],15);if(showT)toast('📍 Карта переміщена до вас','inf');}
+    spawnPins(lat,lng);
+  },err=>{
+    b1.classList.remove('loading');b2.classList.remove('loc');
+    const msgs={1:'Доступ до GPS заблоковано. Дозвольте геолокацію.',2:'GPS-сигнал недоступний.',3:'GPS-запит тривав надто довго.'};
+    if(showT)toast(msgs[err.code]||'Помилка GPS','err');
+  },{timeout:10000,maximumAge:30000});
+}
+function getGPS(){locateUser(true);}
+
+// ── NOMINATIM ──────────────────────────────────────
+async function searchAddr(q,tid){
+  const ac=document.getElementById(tid+'AC');
+  if(q.length<3){ac.classList.remove('open');return;}
+  ac.innerHTML='<div class="ac-load">🔍 Пошук...</div>';
+  ac.classList.add('open');
+  try{
+    const res=await fetch(`https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(q)}&format=json&limit=6&addressdetails=1&accept-language=uk,ru,en&countrycodes=ua`);
+    const data=await res.json();
+    if(!data.length){ac.innerHTML='<div class="ac-load">Нічого не знайдено</div>';return;}
+    const icons={'road':'🛣️','house':'🏠','building':'🏢','shop':'🏪','amenity':'📍','default':'📌'};
+    ac.innerHTML=data.map((item,i)=>{
+      const pts=item.display_name.split(', ');
+      return `<div class="acitem" onclick="selAddr(${i},'${tid}')"><div class="ac-ic">${icons[item.type]||icons.default}</div><div><div class="ac-main">${pts.slice(0,2).join(', ')}</div><div class="ac-sub">${pts.slice(2,5).join(', ')}</div></div></div>`;
+    }).join('');
+    ac._data=data;
+  }catch{ac.innerHTML='<div class="ac-load">Помилка пошуку</div>';}
+}
+
+function selAddr(i,tid){
+  const ac=document.getElementById(tid+'AC');
+  const item=ac._data[i];
+  const name=item.display_name.split(', ').slice(0,3).join(', ');
+  document.getElementById(tid+'Input').value=name;
+  ac.classList.remove('open');
+  const lat=parseFloat(item.lat),lng=parseFloat(item.lon);
+  if(tid==='from'){setFrom(lat,lng);}else{setTo(lat,lng);}
+  map.setView([lat,lng],16);
+}
+
+async function revGeo(lat,lng,tid){
+  try{
+    const res=await fetch(`https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lng}&format=json&accept-language=uk,ru,en`);
+    const d=await res.json();
+    const a=d.address;
+    const name=[a.road,a.house_number,a.city||a.town||a.village].filter(Boolean).join(', ');
+    document.getElementById(tid+'Input').value=name||d.display_name.split(', ').slice(0,3).join(', ');
+  }catch{document.getElementById(tid+'Input').value=`${lat.toFixed(5)}, ${lng.toFixed(5)}`;}
+}
+
+// ── MARKERS & ROUTE ────────────────────────────────
+function setFrom(lat,lng){
+  fromCoord=[lat,lng];
+  if(fromM)map.removeLayer(fromM);
+  fromM=L.marker([lat,lng],{icon:mkIcon('#f5c842',13),zIndexOffset:500}).addTo(map).bindPopup('🟡 Відправлення');
+  tryRoute();
+}
+function setTo(lat,lng){
+  toCoord=[lat,lng];
+  if(toM)map.removeLayer(toM);
+  toM=L.marker([lat,lng],{icon:mkIcon('#f97316',13),zIndexOffset:500}).addTo(map).bindPopup('🟠 Призначення');
+  tryRoute();
+}
+function clearAddr(which){
+  if(which==='from'){document.getElementById('fromInput').value='';fromCoord=null;if(fromM){map.removeLayer(fromM);fromM=null;}}
+  else{document.getElementById('toInput').value='';toCoord=null;if(toM){map.removeLayer(toM);toM=null;}}
+  clearRoute();
+}
+
+function tryRoute(){
+  if(!fromCoord||!toCoord)return;
+  if(routing)map.removeControl(routing);
+  routing=L.Routing.control({
+    waypoints:[L.latLng(fromCoord[0],fromCoord[1]),L.latLng(toCoord[0],toCoord[1])],
+    router:L.Routing.osrmv1({serviceUrl:'https://router.project-osrm.org/route/v1'}),
+    lineOptions:{styles:[{color:'#f5c842',opacity:.15,weight:9},{color:'#f5c842',opacity:.85,weight:4}],extendToWaypoints:true,missingRouteTolerance:0},
+    createMarker:()=>null,addWaypoints:false,draggableWaypoints:false,fitSelectedRoutes:true,show:false,
+  }).addTo(map);
+  routing.on('routesfound',e=>{
+    const s=e.routes[0].summary;
+    const dk=(s.totalDistance/1000).toFixed(1);
+    const tm=Math.ceil(s.totalTime/60);
+    rInfo={dist:parseFloat(dk),time:tm};
+    updatePrice();
+    document.getElementById('pillDist').textContent=dk+' км';
+    document.getElementById('pillTime').textContent=tm+' хв';
+    document.getElementById('rpill').classList.add('show');
+    document.getElementById('orderBtn').disabled=false;
+  });
+  routing.on('routingerror',()=>toast('Не вдалося побудувати маршрут','err'));
+}
+
+function clearRoute(){
+  if(routing){map.removeControl(routing);routing=null;}
+  document.getElementById('rpill').classList.remove('show');
+  document.getElementById('orderBtn').disabled=true;
+  document.getElementById('priceEst').textContent='— грн';
+  document.getElementById('distLabel').textContent='— км · — хв';
+  rInfo={dist:0,time:0};
+}
+
+// ── TARIFF & PRICE ─────────────────────────────────
+const RATE={eco:8,lux:18,crg:14};
+function selectTariff(el){
+  document.querySelectorAll('.tcard').forEach(c=>c.classList.remove('sel-eco','sel-lux','sel-crg'));
+  el.classList.add('sel-'+el.dataset.id);
+  tariff={id:el.dataset.id,name:el.dataset.name,base:parseInt(el.dataset.base)};
+  updatePrice();
+}
+function calcPrice(){return Math.round(tariff.base+rInfo.dist*RATE[tariff.id]);}
+function updatePrice(){
+  if(!rInfo.dist)return;
+  document.getElementById('priceEst').textContent='~'+calcPrice()+' грн';
+  document.getElementById('distLabel').textContent=rInfo.dist+' км · '+rInfo.time+' хв';
+}
+
+// ── AUTOCOMPLETE EVENTS ────────────────────────────
+['from','to'].forEach(id=>{
+  const inp=document.getElementById(id+'Input');
+  const ac=document.getElementById(id+'AC');
+  inp.addEventListener('input',()=>{clearTimeout(acTmr[id]);acTmr[id]=setTimeout(()=>searchAddr(inp.value,id),350);});
+  inp.addEventListener('keydown',e=>{if(e.key==='Escape')ac.classList.remove('open');});
+  document.addEventListener('click',e=>{if(!inp.contains(e.target)&&!ac.contains(e.target))ac.classList.remove('open');});
+});
+
+// ── ORDER MODAL ────────────────────────────────────
+function openModal(){
+  const from=document.getElementById('fromInput').value.trim();
+  const to=document.getElementById('toInput').value.trim();
+  if(!from||!to||!fromCoord||!toCoord){toast('Вкажіть обидві адреси','err');return;}
+  const price=calcPrice();
+  const icons={eco:'🚕',lux:'💎',crg:'🚚'};
+  const drv=DRIVERS.filter(d=>d.t===tariff.id)[0]||DRIVERS[0];
+  document.getElementById('mIcon').textContent=icons[tariff.id];
+  document.getElementById('mFrom').textContent=from;
+  document.getElementById('mTo').textContent=to;
+  document.getElementById('mTariff').textContent=tariff.name;
+  document.getElementById('mDist').textContent=rInfo.dist+' км';
+  document.getElementById('mTime').textContent=rInfo.time+' хв';
+  document.getElementById('mEta').textContent=drv.eta;
+  document.getElementById('mPrice').textContent='~'+price+' грн';
+  document.getElementById('orderModal').dataset.price=price;
+  document.getElementById('orderModal').classList.add('open');
+}
+function closeModal(){document.getElementById('orderModal').classList.remove('open');}
+function confirmOrder(){
+  const from=document.getElementById('fromInput').value.trim();
+  const to=document.getElementById('toInput').value.trim();
+  const price=parseInt(document.getElementById('orderModal').dataset.price);
+  const ride={id:Date.now(),uid:user.e,from,to,tariff:tariff.name,price,dist:rInfo.dist,time:rInfo.time,date:new Date().toLocaleString('uk-UA'),status:'done'};
+  const rides=gR();rides.unshift(ride);sR(rides);
+  closeModal();startTracking();animDriver();
+  toast('✅ Замовлення підтверджено!','ok');
+  setTimeout(()=>{document.getElementById('fromInput').value='';document.getElementById('toInput').value='';fromCoord=toCoord=null;clearRoute();},1200);
+}
+
+// ── TRACKING ───────────────────────────────────────
+function startTracking(){
+  const card=document.getElementById('trackCard');card.classList.add('show');
+  const fill=document.getElementById('tFill'),st=document.getElementById('tStatus'),eta=document.getElementById('tEta');
+  const stages=[
+    {p:12,s:'🔍 Шукаємо водія...',e:'Пошук...'},
+    {p:30,s:'🚗 Водій прийняв замовлення',e:'Водій їде до вас · ~4 хв'},
+    {p:58,s:'📍 Водій поблизу',e:'Водій на місці очікування'},
+    {p:80,s:'🏃 Поїздка розпочата',e:`Ви в дорозі · ~${rInfo.time||8} хв`},
+    {p:100,s:'✅ Поїздку завершено!',e:'Дякуємо за CityRide!'},
+  ];
+  let step=0;
+  if(trackTmr)clearInterval(trackTmr);
+  trackTmr=setInterval(()=>{
+    if(step>=stages.length){clearInterval(trackTmr);setTimeout(()=>card.classList.remove('show'),4000);return;}
+    const sg=stages[step++];fill.style.width=sg.p+'%';st.textContent=sg.s;eta.textContent=sg.e;
+  },2800);
+}
+
+function animDriver(){
+  if(!dPins.length||!userM)return;
+  const drv=dPins[0],tgt=userM.getLatLng(),s=drv.getLatLng();
+  let step=0;const anim=setInterval(()=>{
+    step++;const t=step/60;
+    drv.setLatLng([s.lat+(tgt.lat-s.lat)*t,s.lng+(tgt.lng-s.lng)*t]);
+    if(step>=60)clearInterval(anim);
+  },80);
+}
+
+// ── DRIVERS LIST ───────────────────────────────────
+function renderDrivers(){
+  document.getElementById('driversList').innerHTML=DRIVERS.map(d=>`
+    <div class="ditem">
+      <div class="dava">${d.em}</div>
+      <div class="dinfo"><div class="dname">${d.n}</div><div class="dcar">${d.c} · ${d.pl}</div></div>
+      <div class="dmeta"><div class="drating">⭐ ${d.r}</div><div class="deta">${d.eta}</div></div>
+    </div>`).join('');
+}
+
+// ── HISTORY ────────────────────────────────────────
+function openHistory(){renderHistory();document.getElementById('doverlay').classList.add('open');document.getElementById('drawer').classList.add('open');}
+function closeHistory(){document.getElementById('doverlay').classList.remove('open');document.getElementById('drawer').classList.remove('open');}
+function renderHistory(){
+  const rides=gR().filter(r=>r.uid===user.e);
+  const list=document.getElementById('histList');
+  if(!rides.length){list.innerHTML='<div style="text-align:center;color:var(--muted);padding:48px 0;font-size:13px">Поїздок поки немає</div>';return;}
+  const em={Звичай:'🚗',Люкс:'💎',Вантажне:'🚚'};
+  list.innerHTML=rides.map(r=>`
+    <div class="hitem">
+      <div class="htop"><div class="hdate">${r.date}</div><div class="hstatus">Завершено</div></div>
+      <div class="hroute"><strong>Від:</strong> ${r.from}<br><strong>До:</strong> ${r.to}${r.dist?`<br><span style="color:var(--muted2)">📏 ${r.dist} км · ⏱ ${r.time} хв</span>`:''}</div>
+      <div class="hfoot"><div class="hprice">${r.price} грн</div><div class="htariff">${em[r.tariff]||'🚗'} ${r.tariff}</div></div>
+    </div>`).join('');
+}
+
+// ── TOAST ──────────────────────────────────────────
+let toastT;
+function toast(msg,type=''){
+  const el=document.getElementById('toast');
+  el.textContent=msg;el.className=`toast ${type} show`;
+  clearTimeout(toastT);toastT=setTimeout(()=>el.className='toast',3500);
+}
+</script>
+</body>
+</html>
